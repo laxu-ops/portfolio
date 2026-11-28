@@ -1,293 +1,143 @@
 // ==========================================
 // LAXMAN PARIYAR PORTFOLIO 2026
-// DARK MODE ONLY
+// Progress, reveals, parallax, nav, slideshow
 // ==========================================
 
-document.body.classList.add("dark");
+(() => {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const root = document.documentElement;
 
-// -----------------------------
-// SCROLL PROGRESS BAR
-// -----------------------------
+  // ---------- Scroll progress, header state, back-to-top, parallax ----------
+  const progressBar = document.querySelector(".progress-bar");
+  const header = document.querySelector(".header");
+  const heroImage = document.querySelector(".hero-image");
+  const hero = document.querySelector(".hero");
 
-const progressBar = document.querySelector(".progress-bar");
-let ticking = false;
+  const backToTop = document.createElement("button");
+  backToTop.className = "back-to-top";
+  backToTop.type = "button";
+  backToTop.setAttribute("aria-label", "Back to top");
+  backToTop.innerHTML = "↑";
+  document.body.appendChild(backToTop);
+  backToTop.addEventListener("click", () =>
+    window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" })
+  );
 
-window.addEventListener("scroll", () => {
-    if (!ticking) {
-        requestAnimationFrame(() => {
-            const scrollTop = window.scrollY;
-            const documentHeight =
-                document.documentElement.scrollHeight - window.innerHeight;
+  let ticking = false;
+  function onScroll() {
+    const y = window.scrollY;
+    const max = root.scrollHeight - window.innerHeight;
+    progressBar.style.width = (max > 0 ? (y / max) * 100 : 0) + "%";
+    header.classList.toggle("is-scrolled", y > 40);
+    backToTop.classList.toggle("is-visible", y > 600);
 
-            const progress = (scrollTop / documentHeight) * 100;
-            progressBar.style.width = progress + "%";
-
-            ticking = false;
-        });
-
-        ticking = true;
+    if (heroImage && !reduceMotion.matches && y < hero.offsetHeight) {
+      heroImage.style.transform = `translate3d(0, ${y * 0.18}px, 0) scale(1.08)`;
     }
-});
+    ticking = false;
+  }
+  window.addEventListener("scroll", () => {
+    if (!ticking) { requestAnimationFrame(onScroll); ticking = true; }
+  }, { passive: true });
+  onScroll();
 
-// -----------------------------
-// REVEAL ANIMATIONS
-// -----------------------------
+  // ---------- Scroll reveals ----------
+  const revealEls = document.querySelectorAll(".reveal");
+  revealEls.forEach((el) => {
+    // Stagger siblings inside the same grid
+    const siblings = el.parentElement.querySelectorAll(":scope > .reveal");
+    el.style.setProperty("--i", Array.prototype.indexOf.call(siblings, el));
+  });
 
-const prefersReducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-);
-
-const revealElements = document.querySelectorAll(
-    ".project-card, .skill-card, .gallery-item, .featured-grid, .about-grid"
-);
-
-if (prefersReducedMotion.matches) {
-    revealElements.forEach((element) => {
-        element.style.opacity = "1";
-        element.style.transform = "translateY(0)";
-    });
-} else {
-    revealElements.forEach((element) => {
-        element.style.opacity = "0";
-        element.style.transform = "translateY(40px)";
-        element.style.transition = "all .8s ease";
-    });
-}
-
-const revealObserver = new IntersectionObserver(
-    (entries) => {
-        entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-                entry.target.style.opacity = "1";
-                entry.target.style.transform = "translateY(0)";
-                revealObserver.unobserve(entry.target);
-            }
-        });
-    },
-    {
-        threshold: 0.15
-    }
-);
-
-revealElements.forEach((element) => {
-    if (!prefersReducedMotion.matches) {
-        revealObserver.observe(element);
-    }
-});
-
-// -----------------------------
-// ACTIVE NAVIGATION
-// -----------------------------
-
-const sections = document.querySelectorAll("section");
-const navLinks = document.querySelectorAll("nav a");
-
-window.addEventListener("scroll", () => {
-    let current = "";
-
-    sections.forEach((section) => {
-        const sectionTop = section.offsetTop - 150;
-        const sectionHeight = section.offsetHeight;
-
-        if (
-            window.scrollY >= sectionTop &&
-            window.scrollY < sectionTop + sectionHeight
-        ) {
-            current = section.getAttribute("id");
-        }
-    });
-
-    navLinks.forEach((link) => {
-        link.classList.remove("active");
-
-        if (link.getAttribute("href") === `#${current}`) {
-            link.classList.add("active");
-        }
-    });
-});
-
-// -----------------------------
-// SMOOTH SCROLL
-// -----------------------------
-
-document.querySelectorAll("nav a").forEach((link) => {
-    link.addEventListener("click", (e) => {
-        e.preventDefault();
-
-        const target = document.querySelector(
-            link.getAttribute("href")
-        );
-
-        if (target) {
-            target.scrollIntoView({
-                behavior: "smooth"
-            });
-        }
-    });
-});
-
-// -----------------------------
-// HERO ANIMATION
-// -----------------------------
-
-window.addEventListener("load", () => {
-    const heroElements = [
-        document.querySelector(".hero-label"),
-        document.querySelector(".hero h1"),
-        document.querySelector(".hero-description"),
-        document.querySelector(".hero-actions")
-    ];
-
-    if (prefersReducedMotion.matches) {
-        heroElements.forEach((element) => {
-            if (!element) return;
-
-            element.style.opacity = "1";
-            element.style.transform = "translateY(0)";
-        });
-
-        return;
-    }
-
-    heroElements.forEach((element, index) => {
-        if (!element) return;
-
-        element.style.opacity = "0";
-        element.style.transform = "translateY(25px)";
-        element.style.transition = "all .8s ease";
-
-        setTimeout(() => {
-            element.style.opacity = "1";
-            element.style.transform = "translateY(0)";
-        }, index * 200);
-    });
-});
-
-// -----------------------------
-// BUTTON HOVER
-// -----------------------------
-
-document
-    .querySelectorAll(".btn-primary, .btn-secondary")
-    .forEach((button) => {
-        button.addEventListener("mouseenter", () => {
-            button.style.transform = "translateY(-3px)";
-        });
-
-        button.addEventListener("mouseleave", () => {
-            button.style.transform = "translateY(0)";
-        });
-    });
-
-// -----------------------------
-// BACK TO TOP
-// -----------------------------
-
-const backToTopBtn = document.createElement("button");
-
-backToTopBtn.classList.add("back-to-top");
-backToTopBtn.innerHTML = "↑";
-
-backToTopBtn.style.cssText = `
-position: fixed;
-bottom: 80px;
-right: 24px;
-width: 48px;
-height: 48px;
-border-radius: 50%;
-border: 1px solid var(--border);
-background: var(--card);
-color: var(--text);
-cursor: pointer;
-opacity: 0;
-visibility: hidden;
-transition: all .3s ease;
-z-index: 999;
-font-size: 1.4rem;
-`;
-
-document.body.appendChild(backToTopBtn);
-
-window.addEventListener("scroll", () => {
-    if (window.scrollY > 400) {
-        backToTopBtn.style.opacity = "1";
-        backToTopBtn.style.visibility = "visible";
-    } else {
-        backToTopBtn.style.opacity = "0";
-        backToTopBtn.style.visibility = "hidden";
-    }
-});
-
-backToTopBtn.addEventListener("click", () => {
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
-});
-
-// -----------------------------
-// MOBILE MENU
-// -----------------------------
-
-const nav = document.querySelector("nav");
-const header = document.querySelector(".header .container");
-
-if (nav && header) {
-    const toggle = document.createElement("button");
-
-    toggle.classList.add("menu-toggle");
-    toggle.innerHTML = "☰";
-
-    header.insertBefore(toggle, nav);
-
-    toggle.addEventListener("click", () => {
-        nav.classList.toggle("mobile-open");
-
-        toggle.innerHTML =
-            nav.classList.contains("mobile-open")
-                ? "✕"
-                : "☰";
-    });
-}
-
-window.addEventListener("resize", () => {
-    const nav = document.querySelector("nav");
-
-    if (window.innerWidth > 768 && nav) {
-        nav.classList.remove("mobile-open");
-    }
-});
-const items = document.querySelectorAll('.gallery-item');
-
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
+  if (reduceMotion.matches || !("IntersectionObserver" in window)) {
+    revealEls.forEach((el) => el.classList.add("is-visible"));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
         if (entry.isIntersecting) {
-            entry.target.classList.add('show');
+          entry.target.classList.add("is-visible");
+          io.unobserve(entry.target);
         }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    revealEls.forEach((el) => io.observe(el));
+  }
+
+  // ---------- Active navigation ----------
+  const navLinks = [...document.querySelectorAll("nav a")];
+  const targets = navLinks
+    .map((a) => document.querySelector(a.getAttribute("href")))
+    .filter(Boolean);
+
+  if ("IntersectionObserver" in window) {
+    const navIO = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach((link) => {
+          const on = link.getAttribute("href") === "#" + entry.target.id;
+          link.classList.toggle("active", on);
+          if (on) link.setAttribute("aria-current", "true");
+          else link.removeAttribute("aria-current");
+        });
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    targets.forEach((t) => navIO.observe(t));
+  }
+
+  // ---------- Smooth scroll (offset handled by CSS scroll-margin) ----------
+  document.querySelectorAll('a[href^="#"]').forEach((link) => {
+    link.addEventListener("click", (e) => {
+      const href = link.getAttribute("href");
+      if (href === "#") {
+        if (link.classList.contains("logo")) {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+        }
+        return;
+      }
+      const target = document.querySelector(href);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth" });
+      closeMenu();
     });
-}, { threshold: 0.2 });
+  });
 
-items.forEach(item => observer.observe(item));
+  // ---------- Mobile menu ----------
+  const nav = document.getElementById("site-nav");
+  const headerInner = document.querySelector(".header .container");
+  const toggle = document.createElement("button");
+  toggle.className = "menu-toggle";
+  toggle.type = "button";
+  toggle.setAttribute("aria-label", "Toggle menu");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", "site-nav");
+  toggle.innerHTML = '<span class="bar"></span><span class="bar"></span>';
+  headerInner.insertBefore(toggle, nav);
 
-// -----------------------------
-// CONSOLE
-// -----------------------------
+  function closeMenu() {
+    nav.classList.remove("mobile-open");
+    toggle.classList.remove("is-open");
+    toggle.setAttribute("aria-expanded", "false");
+  }
+  toggle.addEventListener("click", () => {
+    const open = nav.classList.toggle("mobile-open");
+    toggle.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+  window.addEventListener("resize", () => { if (window.innerWidth > 768) closeMenu(); });
 
-const slides = document.querySelectorAll(".logo-image");
-
-let current = 0;
-
-setInterval(() => {
-
-    const next = (current + 1) % slides.length;
-
-    // Fade the next image in
-    slides[next].classList.add("active");
-
-    // Wait until the fade finishes, then hide the previous one
-    setTimeout(() => {
-        slides[current].classList.remove("active");
-        current = next;
-    }, 2000); // Must match CSS transition time
-
-}, 3_000);
+  // ---------- Featured project slideshow ----------
+  const slides = document.querySelectorAll(".logo-image");
+  if (slides.length > 1 && !reduceMotion.matches) {
+    let current = 0;
+    setInterval(() => {
+      const next = (current + 1) % slides.length;
+      slides[next].classList.add("active");
+      const prev = current;
+      current = next;
+      setTimeout(() => slides[prev].classList.remove("active"), 2000);
+    }, 4000);
+  }
+})();
